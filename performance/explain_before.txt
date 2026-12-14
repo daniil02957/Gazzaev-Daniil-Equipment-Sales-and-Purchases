@@ -1,0 +1,36 @@
+Limit  (cost=7578.33..7578.35 rows=5 width=76) (actual time=12.278..12.281 rows=5 loops=1)
+  Buffers: shared hit=12254
+  ->  Sort  (cost=7578.33..7580.33 rows=800 width=76) (actual time=12.276..12.279 rows=5 loops=1)
+        Sort Key: (sum(((sl.shipped_quantity)::numeric * sol.unit_price))) DESC, p.sku
+        Sort Method: top-N heapsort  Memory: 25kB
+        Buffers: shared hit=12254
+        ->  Hash Join  (cost=7544.94..7565.05 rows=800 width=76) (actual time=12.151..12.224 rows=160 loops=1)
+              Hash Cond: (sol.product_id = p.product_id)
+              Buffers: shared hit=12254
+              ->  HashAggregate  (cost=7518.94..7528.94 rows=800 width=44) (actual time=11.853..11.891 rows=160 loops=1)
+                    Group Key: sol.product_id
+                    Batches: 1  Memory Usage: 105kB
+                    Buffers: shared hit=12246
+                    ->  Nested Loop  (cost=0.84..7491.44 rows=2200 width=16) (actual time=0.020..10.858 rows=2269 loops=1)
+                          Buffers: shared hit=12246
+                          ->  Nested Loop  (cost=0.42..6412.00 rows=2200 width=14) (actual time=0.015..6.259 rows=2269 loops=1)
+                                Buffers: shared hit=3170
+                                ->  Seq Scan on shipments sh  (cost=0.00..1528.00 rows=600 width=6) (actual time=0.008..3.708 rows=688 loops=1)
+                                      Filter: ((shipped_on >= '2026-05-01'::date) AND (shipped_on < '2026-05-08'::date) AND (status = 'shipped'::text))
+                                      Rows Removed by Filter: 63312
+                                      Buffers: shared hit=408
+                                ->  Index Scan using shipment_lines_pkey on shipment_lines sl  (cost=0.42..8.11 rows=3 width=12) (actual time=0.003..0.003 rows=3 loops=688)
+                                      Index Cond: ((order_id = sh.order_id) AND (shipment_no = sh.shipment_no))
+                                      Buffers: shared hit=2762
+                          ->  Index Scan using sales_order_lines_pkey on sales_order_lines sol  (cost=0.42..0.49 rows=1 width=18) (actual time=0.002..0.002 rows=1 loops=2269)
+                                Index Cond: ((order_id = sl.order_id) AND (line_no = sl.line_no))
+                                Buffers: shared hit=9076
+              ->  Hash  (cost=16.00..16.00 rows=800 width=40) (actual time=0.293..0.293 rows=800 loops=1)
+                    Buckets: 1024  Batches: 1  Memory Usage: 66kB
+                    Buffers: shared hit=8
+                    ->  Seq Scan on products p  (cost=0.00..16.00 rows=800 width=40) (actual time=0.007..0.175 rows=800 loops=1)
+                          Buffers: shared hit=8
+Planning:
+  Buffers: shared hit=46
+Planning Time: 0.998 ms
+Execution Time: 12.322 ms
